@@ -78,6 +78,17 @@ class GlobalConfig
           rescue StandardError
             parsed = nil
           end
+
+          # Handle legacy Psych dump with !ruby/hash:ActiveSupport::HashWithIndifferentAccess
+          # Some legacy rows were serialized with a Ruby-specific tag and YAML safe_load
+          # will fail to deserialize them. As a pragmatic fallback, try to extract a
+          # simple `value: ...` scalar from the raw YAML text so we don't return the
+          # raw YAML document into the client JS.
+          if parsed.nil? && sv_text.include?('ActiveSupport::HashWithIndifferentAccess')
+            if (m = sv_text.match(/value:\s*(.+)\s*$/m))
+              parsed = { 'value' => m[1].strip }
+            end
+          end
         end
 
         if parsed.is_a?(Hash)
