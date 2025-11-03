@@ -33,6 +33,25 @@
     <script>
       window.chatwootConfig = {
         hostURL: '<%= ENV.fetch('FRONTEND_URL', '') %>',
+        hostURL: <%= ENV.fetch('FRONTEND_URL', '').to_json.html_safe %>,
+        helpCenterURL: <%= ENV.fetch('HELPCENTER_URL', '').to_json.html_safe %>,
+        fbAppId: <%= @global_config['FB_APP_ID'].to_json.html_safe %>,
+        instagramAppId: <%= @global_config['INSTAGRAM_APP_ID'].to_json.html_safe %>,
+        googleOAuthClientId: <%= ENV.fetch('GOOGLE_OAUTH_CLIENT_ID', nil).to_json.html_safe %>,
+        googleOAuthCallbackUrl: <%= ENV.fetch('GOOGLE_OAUTH_CALLBACK_URL', nil).to_json.html_safe %>,
+        fbApiVersion: <%= @global_config['FACEBOOK_API_VERSION'].to_json.html_safe %>,
+        whatsappAppId: <%= @global_config['WHATSAPP_APP_ID'].to_json.html_safe %>,
+        whatsappConfigurationId: <%= @global_config['WHATSAPP_CONFIGURATION_ID'].to_json.html_safe %>,
+        whatsappApiVersion: <%= @global_config['WHATSAPP_API_VERSION'].to_json.html_safe %>,
+        signupEnabled: <%= @global_config['ENABLE_ACCOUNT_SIGNUP'].to_json.html_safe %>,
+        isEnterprise: <%= @global_config['IS_ENTERPRISE'].to_json.html_safe %>,
+        isMfaEnabled: <%= Chatwoot.mfa_enabled?.to_json.html_safe %>,
+        <% if @global_config['IS_ENTERPRISE'] %>
+        enterprisePlanName: <%= @global_config['INSTALLATION_PRICING_PLAN'].to_json.html_safe %>,
+        <% end %>
+        <% if @global_config['VAPID_PUBLIC_KEY'] %>
+        vapidPublicKey: <%= @global_config['VAPID_PUBLIC_KEY'].to_json.html_safe %>,
+        <% end %>
         helpCenterURL: '<%= ENV.fetch('HELPCENTER_URL', '') %>',
         fbAppId: '<%= @global_config['FB_APP_ID'] %>',
         instagramAppId: '<%= @global_config['INSTAGRAM_APP_ID'] %>',
