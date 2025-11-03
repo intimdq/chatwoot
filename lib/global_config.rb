@@ -51,7 +51,53 @@ class GlobalConfig
     end
 
     def db_fallback(config_key)
-      InstallationConfig.find_by(name: config_key)&.value
+      # Read the DB value directly via SQL to avoid triggering ActiveRecord attribute
+      # deserializers (some rows are legacy YAML strings and mixed shapes cause
+      # psych/ActiveRecord to raise during model load). This returns a safe value or
+      # nil.
+      conn = ActiveRecord::Base.connection
+      sanitized_key = conn.quote(config_key)
+      sql = "SELECT serialized_value::text AS sv_text FROM installation_configs WHERE name = #{sanitized_key} LIMIT 1"
+      begin
+        row = conn.exec_query(sql).first
+        return nil unless row && row['sv_text']
+        sv_text = row['sv_text']
+
+        # sv_text can be a JSON string (e.g. '{"value": "Chat Z"}') or a YAML
+        # string (starting with '---'). Try JSON.parse first, then YAML.safe_load,
+        # and finally fall back to the raw string.
+        begin
+          parsed = JSON.parse(sv_text) rescue nil
+        rescue StandardError
+          parsed = nil
+        end
+
+        if parsed.nil? && sv_text.strip.start_with?('---')
+          begin
+            parsed = YAML.safe_load(sv_text)
+          rescue StandardError
+            parsed = nil
+          end
+        end
+
+        if parsed.is_a?(Hash)
+          return parsed['value'] || parsed[:value]
+        elsif !parsed.nil?
+          return parsed
+        else
+          # sv_text might be a plain JSON scalar like '"Chat Z"' or a plain string
+          begin
+            maybe_json = JSON.parse(sv_text) rescue nil
+            return maybe_json unless maybe_json.nil?
+          rescue StandardError
+            # ignore
+          end
+          return sv_text.to_s
+        end
+      rescue StandardError => e
+        Rails.logger.error("GlobalConfig.db_fallback SQL read error for key=#{config_key}: #{e.class}: #{e.message}") if defined?(Rails) && Rails.respond_to?(:logger)
+        nil
+      end
     end
   end
 end
